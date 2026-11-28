@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4f46e5">
+<script>try{if(localStorage.getItem("campusfind_theme")==="dark")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
+<title>CampusFind — Lost & Found</title>
+<style>
+  :root{
+    --bg:#f4f5f9; --card:#ffffff; --card2:#f0f1f7; --line:#e4e6ef;
+    --txt:#191b23; --sub:#6b7080; --accent:#4f46e5; --accent-soft:#eef0ff;
+    --red:#e5493d; --red-soft:#fdecea; --green:#2fa963; --green-soft:#e8f7ee;
+    --amber:#b7791f; --amber-soft:#fdf6e3;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--txt); overflow-x:hidden;
+    -webkit-user-select:none; user-select:none;
+  }
+  /* ---------- APP BAR ---------- */
+  .appbar{position:sticky; top:0; z-index:40; background:var(--card); border-bottom:1px solid var(--line);}
+  .appbar-in{max-width:560px; margin:0 auto; display:flex; align-items:center; gap:12px; padding:12px 18px;}
+  .logo{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:22px; flex-shrink:0;
+    background:linear-gradient(135deg,#4f46e5,#7c8dff); box-shadow:0 6px 18px rgba(79,70,229,.3);}
+  .appbar h1{font-size:18px; letter-spacing:-.2px;}
+  .appsub{font-size:11.5px; color:var(--sub);}
+  .modeTag{margin-left:auto; background:var(--card2); color:var(--sub); font-size:10.5px; font-weight:700;
+    padding:5px 10px; border-radius:999px; letter-spacing:.5px; text-transform:uppercase; flex-shrink:0;}
+
+  .wrap{max-width:560px; margin:0 auto; padding:16px 16px calc(96px + env(safe-area-inset-bottom));}
+
+  /* ---------- VIEWS ---------- */
+  .view{display:none;}
+  .view.on{display:block;}
+
+  /* ---------- FEED ---------- */
+  .searchWrap{position:relative; margin-bottom:12px;}
+  .searchIcon{position:absolute; left:14px; top:50%; transform:translateY(-50%); font-size:15px; opacity:.5;}
+  .searchWrap input{width:100%; background:var(--card); border:1px solid var(--line); border-radius:14px;
+    padding:13px 14px 13px 42px; font-size:15.5px; outline:none; color:var(--txt);}
+  .searchWrap input:focus{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft);}
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;}
+  .chips.scroll{flex-wrap:nowrap; overflow-x:auto; padding-bottom:2px; scrollbar-width:none;}
+  .chips.scroll::-webkit-scrollbar{display:none;}
+  .chip{background:var(--card); border:1px solid var(--line); color:var(--txt); border-radius:999px;
+    padding:8px 14px; font-size:13.5px; cursor:pointer; transition:.15s; white-space:nowrap; flex-shrink:0;}
+  .chip.on{border-color:var(--accent); background:var(--accent-soft); color:var(--accent); font-weight:600;}
+  .filterRow{display:flex; gap:10px; margin-bottom:14px;}
+  .filterRow select{flex:1; background:var(--card); border:1px solid var(--line); color:var(--txt);
+    border-radius:12px; padding:11px 12px; font-size:13.5px; outline:none; appearance:none;}
+  .feedCount{font-size:12.5px; color:var(--sub); margin-bottom:10px;}
+  .itemCard{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px;
+    display:flex; gap:12px; margin-bottom:10px; cursor:pointer; transition:transform .1s;}
+  .itemCard:active{transform:scale(.985);}
+  .itemCard.dim{opacity:.55;}
+  .thumb{width:64px; height:64px; border-radius:12px; background:var(--card2); display:grid; place-items:center;
+    font-size:30px; overflow:hidden; flex-shrink:0;}
+  .thumb img{width:100%; height:100%; object-fit:cover;}
+  .ic-body{flex:1; min-width:0;}
+  .ic-title{font-size:15px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .ic-meta{font-size:12.5px; color:var(--sub); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .ic-badges{display:flex; gap:6px; margin-top:7px; align-items:center; flex-wrap:wrap;}
+  .badge{font-size:10px; font-weight:800; letter-spacing:.6px; text-transform:uppercase; padding:4px 9px; border-radius:999px;}
+  .b-lost{background:var(--red-soft); color:var(--red);}
+  .b-found{background:var(--green-soft); color:var(--green);}
+  .b-resolved{background:var(--card2); color:var(--sub);}
+  .catpill{font-size:11px; color:var(--sub); background:var(--card2); padding:4px 9px; border-radius:999px;}
+  .claimsNote{font-size:11.5px; color:var(--amber); margin-top:6px; font-weight:600;}
+  .claimsNote.big{font-size:13px; margin:12px 0;}
+  .matchNote{font-size:11.5px; color:var(--accent); margin-top:6px; font-weight:600;}
+  .matchNote.big{font-size:13px; margin:12px 0;}
+  .matchCard{background:#f7f6ff; border-color:#e2dffb;}
+  .matchRow{display:flex; gap:10px; align-items:flex-start; padding:10px 0; border-bottom:1px solid #eae7f8; cursor:pointer;}
+  .matchRow:last-child{border-bottom:none;}
+  .matchThumb{width:44px; height:44px; border-radius:10px; background:#fff; border:1px solid #e2dffb; display:grid; place-items:center; font-size:22px; overflow:hidden; flex-shrink:0;}
+  .matchThumb img{width:100%; height:100%; object-fit:cover;}
+  .matchInfo{flex:1; min-width:0;}
+  .matchTitle{font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .matchWhy{font-size:11.5px; color:var(--sub); margin-top:3px; line-height:1.5;}
+  .scorePill{font-size:10.5px; font-weight:800; padding:4px 9px; border-radius:999px; flex-shrink:0; letter-spacing:.4px; text-transform:uppercase; white-space:nowrap;}
+  .sp-strong{background:var(--green-soft); color:var(--green);}
+  .sp-possible{background:var(--amber-soft); color:var(--amber);}
+  .empty{text-align:center; padding:44px 20px; color:var(--sub);}
+  .empty .e{font-size:44px; margin-bottom:10px;}
+  .empty p{font-size:14px; line-height:1.5;}
+  .fineprint{text-align:center; color:#9aa0ae; font-size:11px; margin-top:18px; line-height:1.6;}
+
+  /* ---------- FORMS ---------- */
+  .card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:14px;}
+  .cardTitle{font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:var(--sub); margin-bottom:12px; display:flex; align-items:center; gap:6px;}
+  label{display:block; font-size:12.5px; color:var(--sub); margin:10px 0 5px; font-weight:600;}
+  label:first-of-type{margin-top:0;}
+  input[type=text], input[type=date]{width:100%; background:var(--card2); border:1px solid var(--line); color:var(--txt);
+    border-radius:12px; padding:12px 14px; font-size:15.5px; outline:none;}
+  input[type=text]:focus, input[type=date]:focus, textarea:focus, select:focus{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft);}
+  textarea{width:100%; background:var(--card2); border:1px solid var(--line); color:var(--txt); border-radius:12px;
+    padding:12px 14px; font-size:15px; min-height:84px; resize:vertical; outline:none; font-family:inherit;}
+  select{width:100%; background:var(--card2); border:1px solid var(--line); color:var(--txt);
+    border-radius:12px; padding:12px; font-size:15px; outline:none; appearance:none;}
+  .typeBtns{display:flex; gap:10px;}
+  .typeBtn{flex:1; padding:16px 8px; border-radius:14px; border:1.5px solid var(--line); background:var(--card2);
+    font-size:14.5px; font-weight:700; cursor:pointer; color:var(--sub); transition:.15s;}
+  .typeBtn.lost.on{border-color:var(--red); background:var(--red-soft); color:var(--red);}
+  .typeBtn.found.on{border-color:var(--green); background:var(--green-soft); color:var(--green);}
+  .photoPrev{margin-top:10px;}
+  .photoPrev img{width:88px; height:88px; object-fit:cover; border-radius:12px; border:1px solid var(--line);}
+  .hintSmall{font-size:11.5px; color:var(--sub); margin-top:8px; line-height:1.5;}
+  .btn-primary{width:100%; padding:16px; border:none; border-radius:14px; font-size:16px; font-weight:700; color:#fff;
+    background:linear-gradient(135deg,#4f46e5,#6d7cff); cursor:pointer;
+    box-shadow:0 8px 24px rgba(79,70,229,.35); transition:transform .1s;}
+  .btn-primary:active{transform:scale(.98);}
+  .btn-outline{width:100%; padding:14px; border:1.5px solid var(--line); border-radius:14px; background:var(--card);
+    font-size:14.5px; font-weight:600; color:var(--txt); cursor:pointer; margin-top:10px;}
+  .btn-outline:active{background:var(--card2);}
+  .btn-outline.danger{color:var(--red); border-color:rgba(229,73,61,.4);}
+
+  /* ---------- DETAIL ---------- */
+  .screen{position:fixed; inset:0; z-index:60; background:var(--bg); overflow-y:auto; display:none;}
+  .screen.show{display:block;}
+  .detailInner{max-width:560px; margin:0 auto; padding:16px 16px calc(40px + env(safe-area-inset-bottom));}
+  .d-close{position:sticky; top:14px; margin-left:auto; width:40px; height:40px; border-radius:50%; border:none;
+    background:var(--card); box-shadow:0 4px 14px rgba(0,0,0,.12); font-size:17px; cursor:pointer; z-index:5;
+    display:grid; place-items:center; color:var(--txt);}
+  .d-photo{margin:-42px 0 14px;}
+  .d-photo img{width:100%; height:250px; object-fit:cover; border-radius:16px; border:1px solid var(--line); display:block;}
+  .d-hero{width:100%; height:160px; border-radius:16px; background:var(--card); border:1px solid var(--line);
+    display:grid; place-items:center; font-size:64px;}
+  .d-title{font-size:22px; font-weight:700; letter-spacing:-.3px; line-height:1.25;}
+  .d-badges{display:flex; gap:7px; margin:10px 0 16px; align-items:center; flex-wrap:wrap;}
+  .kv{display:flex; gap:10px; font-size:14px; padding:7px 0; border-bottom:1px solid var(--card2); align-items:baseline;}
+  .kv:last-child{border-bottom:none;}
+  .kv .k{color:var(--sub); width:110px; flex-shrink:0; font-size:12.5px; font-weight:600; text-transform:uppercase; letter-spacing:.4px;}
+  .d-desc{font-size:14.5px; line-height:1.55; white-space:pre-wrap;}
+  .contactBox{background:var(--accent-soft); border-color:#dfe3ff;}
+  .contactBox p{font-size:14.5px; font-weight:600; color:var(--accent);}
+  .qBox{background:var(--amber-soft); border-color:#f3e5c0;}
+  .qBox p{font-size:14.5px; font-weight:600; color:var(--amber);}
+  .d-actions{margin-top:18px;}
+
+  /* ---------- BOTTOM SHEET (claim) ---------- */
+  .scrim{position:fixed; inset:0; background:rgba(15,17,26,.5); z-index:65; opacity:0; pointer-events:none; transition:opacity .2s;}
+  .scrim.show{opacity:1; pointer-events:auto;}
+  .sheet{position:fixed; left:0; right:0; bottom:0; z-index:70; background:var(--card);
+    border-radius:20px 20px 0 0; padding:20px 20px calc(24px + env(safe-area-inset-bottom));
+    max-height:88dvh; overflow-y:auto; transform:translateY(105%); transition:transform .28s cubic-bezier(.32,.72,.33,1);
+    box-shadow:0 -10px 40px rgba(0,0,0,.18);}
+  .sheet.show{transform:translateY(0);}
+  .sheetTitle{font-size:18px; font-weight:700; margin-bottom:4px;}
+  .sheetSub{font-size:13px; color:var(--sub); margin-bottom:14px;}
+
+  /* ---------- ADMIN ---------- */
+  .statGrid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px;}
+  .stat{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 16px;}
+  .stat b{font-size:24px; display:block; letter-spacing:-.5px;}
+  .stat span{font-size:11.5px; color:var(--sub); font-weight:600; text-transform:uppercase; letter-spacing:.5px;}
+  .stat.s-lost b{color:var(--red);} .stat.s-found b{color:var(--green);}
+  .stat.s-res b{color:var(--sub);} .stat.s-cl b{color:var(--amber);}
+  .deskRow{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px; margin-bottom:10px;}
+  .dr-top{display:flex; gap:10px; align-items:center; cursor:pointer;}
+  .dr-top .thumb{width:46px; height:46px; font-size:22px; border-radius:10px;}
+  .dr-info{flex:1; min-width:0;}
+  .dr-title{font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .dr-meta{font-size:11.5px; color:var(--sub); margin-top:2px;}
+  .dr-btns{display:flex; gap:8px; margin-top:10px;}
+  .miniBtn{flex:1; padding:9px 6px; border-radius:10px; border:1px solid var(--line); background:var(--card);
+    font-size:12.5px; font-weight:600; color:var(--txt); cursor:pointer;}
+  .miniBtn:active{background:var(--card2);}
+  .miniBtn.m-res{color:var(--green); border-color:rgba(47,169,99,.4);}
+  .miniBtn.m-del{color:var(--red); border-color:rgba(229,73,61,.4);}
+
+  /* ---------- PIN ---------- */
+  .pinOverlay{position:fixed; inset:0; z-index:80; background:rgba(15,17,26,.55); backdrop-filter:blur(8px);
+    display:none; align-items:center; justify-content:center; padding:24px;}
+  .pinOverlay.show{display:flex;}
+  .pinCard{background:var(--card); border-radius:20px; padding:24px; width:100%; max-width:340px; text-align:center;}
+  .pinCard .p-logo{font-size:40px; margin-bottom:8px;}
+  .pinCard h3{font-size:17px; margin-bottom:4px;}
+  .pinCard .ps{font-size:12.5px; color:var(--sub); margin-bottom:16px;}
+  .pinCard input{width:100%; text-align:center; font-size:22px; letter-spacing:8px; padding:12px; border-radius:12px;
+    border:1px solid var(--line); background:var(--card2); outline:none; color:var(--txt);}
+  .pinCard input:focus{border-color:var(--accent);}
+  .pinCard button{width:100%; margin-top:12px; padding:14px; border:none; border-radius:12px; background:var(--accent);
+    color:#fff; font-size:15px; font-weight:700; cursor:pointer;}
+  input[type=password]{width:100%; background:var(--card2); border:1px solid var(--line); color:var(--txt);
+    border-radius:12px; padding:12px 14px; font-size:15.5px; outline:none;}
+input[type=password]:focus{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft);}
+.pinErr{color:var(--red); font-size:12.5px; margin-top:10px; min-height:16px; font-weight:600;}
+
+  /* ---------- TOAST ---------- */
+  #toast{position:fixed; left:50%; bottom:calc(92px + env(safe-area-inset-bottom)); transform:translateX(-50%) translateY(10px);
+    background:#22242e; color:#fff; font-size:13.5px; padding:11px 20px; border-radius:999px; z-index:90;
+    opacity:0; pointer-events:none; transition:opacity .25s, transform .25s; max-width:86vw; text-align:center;}
+  #toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  /* ---------- TAB BAR ---------- */
+  #tabbar{position:fixed; left:0; right:0; bottom:0; z-index:40; background:var(--card); border-top:1px solid var(--line);
+    padding-bottom:env(safe-area-inset-bottom);}
+  .tabbar-in{max-width:560px; margin:0 auto; display:flex;}
+  .tab{flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:10px 0 12px;
+    background:none; border:none; cursor:pointer; color:var(--sub); font-size:11px; font-weight:600;}
+  .tab .t-ic{font-size:21px; filter:grayscale(1); opacity:.65; transition:.15s;}
+  .tab.on{color:var(--accent);}
+  .tab.on .t-ic{filter:none; opacity:1; transform:translateY(-1px);}
+
+  /* ---------- THEME (light default, dark via data-theme) ---------- */
+  :root{ color-scheme:light; }
+  :root[data-theme="dark"]{
+    color-scheme:dark;
+    --bg:#0f111a; --card:#181b27; --card2:#222636; --line:#2c3144;
+    --txt:#eceef6; --sub:#9aa1b8; --accent:#6b74f5; --accent-soft:#232852;
+    --red:#ff6b60; --red-soft:#3a1f22; --green:#46c97f; --green-soft:#163326;
+    --amber:#e0a44a; --amber-soft:#3a2f17;
+  }
+  :root[data-theme="dark"] .matchCard{background:#1d2040; border-color:#33386b;}
+  :root[data-theme="dark"] .matchRow{border-bottom-color:#33386b;}
+  :root[data-theme="dark"] .matchThumb{background:var(--card2); border-color:#33386b;}
+  :root[data-theme="dark"] .contactBox{border-color:#33386b;}
+  :root[data-theme="dark"] .qBox{border-color:#5a4a22;}
+  :root[data-theme="dark"] .fineprint{color:#7d849b;}
+  :root[data-theme="dark"] .d-close{box-shadow:0 4px 14px rgba(0,0,0,.5);}
+  :root[data-theme="dark"] #toast{background:#eceef6; color:#12141d;}
+  .themeBtn{flex-shrink:0; width:38px; height:38px; border-radius:50%; border:1px solid var(--line); background:var(--card2);
+    font-size:18px; line-height:1; cursor:pointer; display:grid; place-items:center; color:var(--txt);}
+  .themeBtn:active{transform:scale(.94);}
+  .modeTag.live{background:var(--green-soft); color:var(--green);}
+  .claimHead{font-size:11.5px; font-weight:700; color:var(--sub); text-transform:uppercase; letter-spacing:.4px; margin-bottom:10px;}
+  .claimRow{display:flex; gap:10px; align-items:flex-start; margin-bottom:10px; font-size:12.5px; color:var(--sub); line-height:1.5;}
+  .claimRow.ok{background:var(--green-soft); border-radius:12px; padding:8px; margin-left:-8px; margin-right:-8px;}
+  .claimRow.dim{opacity:.5;}
+  .tickBtn,.tickBox{flex-shrink:0; width:30px; height:30px; border-radius:8px; border:2px solid var(--line); background:var(--card);
+    color:var(--line); font-size:17px; font-weight:800; line-height:1; display:grid; place-items:center; cursor:pointer; padding:0;}
+  .tickBtn:hover,.tickBtn:active{border-color:var(--green);}
+  .tickBtn.on{background:var(--green); border-color:var(--green); color:#fff;}
+  .tickBox{cursor:default;}
+  .tickBox.on{background:var(--green); border-color:var(--green); color:#fff;}
+  .appsub{white-space:nowrap;}
+  @media (max-width:430px){
+    .appbar-in{gap:8px; padding-left:14px; padding-right:14px;}
+    .modeTag{font-size:9px; padding:4px 7px; letter-spacing:.3px; white-space:nowrap;}
+    .themeBtn{width:34px; height:34px; font-size:16px;}
+  }
+</style>
+</head>
+<body>
+
+<header class="appbar">
+  <div class="appbar-in">
+    <div class="logo">🧭</div>
+    <div>
+      <h1>CampusFind</h1>
+      <div class="appsub">University Lost &amp; Found</div>
+    </div>
+    <span class="modeTag">demo · offline</span>
+    <button class="themeBtn" id="themeBtn" aria-label="Switch to dark theme">🌙</button>
+  </div>
+</header>
+
+<main>
+  <!-- ============ FEED ============ -->
+  <section id="view-feed" class="view on">
+    <div class="wrap">
+      <div class="searchWrap">
+        <span class="searchIcon">🔍</span>
+        <input type="text" id="fSearch" placeholder="Search items, places, keywords…">
+      </div>
+      <div class="chips scroll" id="fStatus">
+        <span class="chip on" data-s="all">All</span>
+        <span class="chip" data-s="lost">😰 Lost</span>
+        <span class="chip" data-s="found">🎉 Found</span>
+      </div>
+      <div class="filterRow">
+        <select id="fCat"></select>
+        <select id="fLoc"></select>
+      </div>
+      <div class="feedCount" id="fCount"></div>
+      <div id="myBox"></div>
+      <div id="feedList"></div>
+      <p class="fineprint" id="feedFine">Demo app — all data stays in this browser (localStorage).<br>No real backend and no multi-user sync: reports posted here are visible only on this device.</p>
+    </div>
+  </section>
+
+  <!-- ============ REPORT ============ -->
+  <section id="view-report" class="view">
+    <div class="wrap">
+      <div class="card">
+        <div class="cardTitle">What happened?</div>
+        <div class="typeBtns">
+          <button class="typeBtn lost on" data-type="lost" id="rtLost">😢 I lost something</button>
+          <button class="typeBtn found" data-type="found" id="rtFound">🎉 I found something</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="cardTitle" id="cItem">📦 Item details</div>
+        <label>Title</label>
+        <input type="text" id="rTitle" placeholder="e.g. Black North Face jacket" maxlength="60">
+        <label>Category</label>
+        <select id="rCat"></select>
+        <label>Description</label>
+        <textarea id="rDesc" placeholder="Color, brand, distinguishing marks, what is inside…"></textarea>
+        <div class="chips" id="photoChips">
+          <span class="chip" id="rUploadChip">🖼️ Add photo</span>
+          <span class="chip" id="rRemoveChip" style="display:none">✖️ Remove photo</span>
+          <input type="file" id="rPhoto" accept="image/*" hidden>
+        </div>
+        <div class="photoPrev" id="rPhotoPrev" style="display:none"><img id="rPhotoImg" alt=""></div>
+      </div>
+      <div class="card">
+        <div class="cardTitle" id="cWhere">📍 Where &amp; when</div>
+        <label id="lblLoc">Location on campus</label>
+        <select id="rLoc"></select>
+        <label id="lblDate">Date</label>
+        <input type="date" id="rDate">
+      </div>
+      <div class="card">
+        <div class="cardTitle" id="cContact">✉️ Contact &amp; verification</div>
+        <label>Your name</label>
+        <input type="text" id="rCName" placeholder="e.g. Sarah M." maxlength="40">
+        <label>Email or phone</label>
+        <input type="text" id="rCInfo" placeholder="e.g. sarah@university.edu or +1 555 010 2030" maxlength="60">
+        <label>Verification question (optional)</label>
+        <input type="text" id="rQuestion" placeholder="e.g. What is embroidered on the left chest?" maxlength="120">
+        <p class="hintSmall" id="hintVerify">Anyone claiming the item must answer this question. The desk checks the answers and confirms the real owner.</p>
+      </div>
+      <button class="btn-primary" id="rSubmit">Post to Lost &amp; Found</button>
+    </div>
+  </section>
+
+  <!-- ============ ADMIN / DESK ============ -->
+  <section id="view-admin" class="view">
+    <div class="wrap" id="adminBody"></div>
+  </section>
+</main>
+
+<!-- ============ ITEM DETAIL ============ -->
+<div class="screen" id="detail">
+  <div class="detailInner">
+    <button class="d-close" id="dClose">✕</button>
+    <div id="detailBody"></div>
+  </div>
+</div>
+
+<!-- ============ CLAIM SHEET ============ -->
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="claimSheet">
+  <div class="sheetTitle" id="csTitle">I found this item</div>
+  <div class="sheetSub" id="csSub"></div>
+  <div id="csQuestion"></div>
+  <label>Your name</label>
+  <input type="text" id="csName" placeholder="e.g. Josh T." maxlength="40">
+  <label>Email or phone</label>
+  <input type="text" id="csContact" placeholder="How the desk can reach you" maxlength="60">
+  <label>Note (optional)</label>
+  <input type="text" id="csNote" placeholder="e.g. I think I saw it near the lockers" maxlength="120">
+  <button class="btn-primary" id="csSubmit" style="margin-top:16px">Submit claim</button>
+  <button class="btn-outline" id="csCancel">Cancel</button>
+</div>
+
+<!-- ============ PIN ============ -->
+<div class="pinOverlay" id="pinOverlay">
+  <div class="pinCard">
+    <div class="p-logo">🗄️</div>
+    <h3>Lost &amp; Found Desk</h3>
+    <div class="ps">Staff area — manage all reports and claims</div>
+    <input type="text" id="pinInput" placeholder="••••" maxlength="8" inputmode="numeric">
+    <button id="pinGo">Unlock desk view</button>
+    <div class="pinErr" id="pinErr"></div>
+    <div class="ps" style="margin-top:10px" id="pinHint">Demo PIN: 1234 — not real security</div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<nav id="tabbar">
+  <div class="tabbar-in">
+    <button class="tab on" data-v="feed"><span class="t-ic">🧭</span>Feed</button>
+    <button class="tab" data-v="report"><span class="t-ic">➕</span>Report</button>
+    <button class="tab" data-v="admin"><span class="t-ic">🗄️</span>Desk</button>
+  </div>
+</nav>
+
+<!-- ============ REAL-TIME SETUP (optional) ============
+  1. Create a Firebase project and a Firestore database.
+  2. Paste your web-app config below (Firebase console > Project settings > Your apps).
+  Leave projectId empty ("") to keep the offline demo mode (data saved in this browser only). -->
+<script>
+window.FIREBASE_CONFIG = {
+  apiKey: "",
+  authDomain: "",
+  projectId: "",
+  storageBucket: "",
+  messagingSenderId: "",
+  appId: ""
+};
+</script>
+<script type="module">
+var cfg=window.FIREBASE_CONFIG;
+if(cfg && cfg.projectId){
+  try{
+    var base="https://www.gstatic.com/firebasejs/10.12.2/";
+    var appMod=await import(base+"firebase-app.js");
+    var fs=await import(base+"firebase-firestore.js");
+    var db=fs.getFirestore(appMod.initializeApp(cfg));
+    var col=fs.collection(db,"items");
+    window.cloud={
+      listen:function(cb,err){ return fs.onSnapshot(col,function(snap){ cb(snap.docs.map(function(d){ var o=d.data(); o.id=d.id; return o; })); },err); },
+      set:function(id,data){ return fs.setDoc(fs.doc(db,"items",id),data); },
+      remove:function(id){ return fs.deleteDoc(fs.doc(db,"items",id)); }
+    };
+    window.dispatchEvent(new Event("cloud-ready"));
+  }catch(e){ console.error("Firebase failed to start",e); window.dispatchEvent(new Event("cloud-failed")); }
+}
+</script>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id);};
+
+/* ---------- data ---------- */
+var KEY="campusfind_v1";
+var PIN_KEY="campusfind_desk_pin";
+var THEME_KEY="campusfind_theme";
+var CLOUD=false, cloudWait=!!(window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.projectId), remote={}, detailId=null, detailDesk=false;
+var MINE_KEY="campusfind_mine";
+var MINE_MEM=[];   /* fallback when the browser blocks localStorage (previews, in-app browsers) */
+function isMine(id){
+  if(MINE_MEM.indexOf(id)!==-1) return true;
+  try{ return (JSON.parse(localStorage.getItem(MINE_KEY)||"[]")).indexOf(id)!==-1; }catch(e){ return false; }
+}
+function addMine(id){
+  if(MINE_MEM.indexOf(id)===-1) MINE_MEM.push(id);
+  try{ var a=JSON.parse(localStorage.getItem(MINE_KEY)||"[]"); if(a.indexOf(id)===-1) a.push(id); localStorage.setItem(MINE_KEY,JSON.stringify(a)); }catch(e){}
+}
+function approvedClaim(it){ for(var i=0;i<it.claims.length;i++){ if(it.claims[i].status==="approved") return it.claims[i]; } return null; }
+function resetClaims(it){ for(var i=0;i<it.claims.length;i++){ it.claims[i].status="pending"; } }
+function deskPosted(it){ return it.contactName==="Lost & Found Desk"; }
+function normC(v){ return String(v||"").toLowerCase().replace(/\s+/g,""); }
+function mineNote(it){
+  if(approvedClaim(it) && !isMine(it.id) && !deskPosted(it) && it.status!=="resolved"){
+    return '<div class="claimsNote" style="color:var(--green)">✅ Desk confirmed a person — posted this report? Tap to view details</div>';
+  }
+  if(!approvedClaim(it) || !isMine(it.id)) return "";
+  var ac0=approvedClaim(it);
+  return '<div class="claimsNote" style="color:var(--green)">✅ Desk confirmed the '+(it.type==="found"?"owner":"finder")+': <b>'+esc(ac0.name)+'</b> · '+esc(ac0.contact)+'</div>';
+}
+function applyTheme(t){
+  document.documentElement.setAttribute("data-theme",t);
+  var b=$("themeBtn");
+  if(b){ b.textContent=(t==="dark")?"☀️":"🌙"; b.setAttribute("aria-label",(t==="dark")?"Switch to light theme":"Switch to dark theme"); }
+  var m=document.querySelector('meta[name="theme-color"]');
+  if(m) m.setAttribute("content",(t==="dark")?"#0f111a":"#4f46e5");
+}
+function initTheme(){
+  var t="light";
+  try{ if(localStorage.getItem(THEME_KEY)==="dark") t="dark"; }catch(e){}
+  applyTheme(t);
+}
+function getPin(){ try{ return localStorage.getItem(PIN_KEY)||"1234"; }catch(e){ return "1234"; } }
+function setPin(v){ try{ localStorage.setItem(PIN_KEY,v); return true; }catch(e){ return false; } }
+function updatePinHint(){ $("pinHint").textContent=(getPin()==="1234")?"Demo PIN: 1234 — not real security":"Staff only — PIN is stored in this browser"; }
+var CATS=[["Electronics","📱"],["Keys","🔑"],["ID / Cards","🪪"],["Wallet","👛"],["Bags & Backpacks","🎒"],["Clothing","🧥"],["Books & Notes","📚"],["Water Bottles","🧴"],["Jewelry","💍"],["Other","📦"]];
+var LOCS=["Main Library","Student Union","Sports Center / Gym","Science Building","Engineering Hall","Dining Hall","Dormitories","Lecture Halls","Computer Labs","Parking Lots","Campus Quad","Bus Stop"];
+var MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+var items=[];
+var unlocked=false;
+var filters={q:"",status:"all",cat:"",loc:""};
+var reportType="lost";
+var reportPhoto="";
+var claimTargetId=null;
+var toastTimer=null;
+
+/* ---------- helpers ---------- */
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function catEmoji(c){ for(var i=0;i<CATS.length;i++){ if(CATS[i][0]===c) return CATS[i][1]; } return "📦"; }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function fmtDate(ts){
+  var d=new Date(ts);
+  return MONTHS[d.getMonth()]+" "+d.getDate()+", "+d.getFullYear();
+}
+function timeAgo(ts){
+  var d=new Date(ts), now=new Date(), day=86400000;
+  var startD=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
+  var startTs=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();
+  var diff=Math.round((startD-startTs)/day);
+  var h=("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
+  if(diff===0) return "Today "+h;
+  if(diff===1) return "Yesterday";
+  if(diff<7) return diff+" days ago";
+  return MONTHS[d.getMonth()]+" "+d.getDate();
+}
+function todayISO(){
+  var d=new Date();
+  return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);
+}
+function toast(msg){
+  $("toast").textContent=msg;
+  $("toast").classList.add("show");
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){ $("toast").classList.remove("show"); },2400);
+}
+
+/* ---------- storage & seed ---------- */
+function save(){
+  if(CLOUD){ syncCloud(); return; }
+  try{ localStorage.setItem(KEY, JSON.stringify(items)); }catch(e){ toast("Storage full — could not save"); }
+}
+/* ---------- real-time (Firestore) ---------- */
+function syncErr(e){ console.error(e); toast("Could not sync — check your connection or Firestore rules"); }
+function syncCloud(){
+  var seen={}, i, it, j;
+  for(i=0;i<items.length;i++){
+    it=items[i]; seen[it.id]=1; j=JSON.stringify(it);
+    if(remote[it.id]!==j){
+      remote[it.id]=j;
+      window.cloud.set(it.id, JSON.parse(j)).catch(syncErr);
+    }
+  }
+  Object.keys(remote).forEach(function(id){
+    if(!seen[id]){ delete remote[id]; window.cloud.remove(id).catch(syncErr); }
+  });
+}
+function setModeUI(on){
+  var m=document.querySelector(".modeTag");
+  if(m){ m.textContent=on?"live · realtime":"demo · offline"; m.classList.toggle("live",on); }
+  var f=$("feedFine");
+  if(f) f.innerHTML=on?"Live app — reports sync in real time on every device.":"Demo app — all data stays in this browser (localStorage).<br>No real backend and no multi-user sync: reports posted here are visible only on this device.";
+}
+function startCloud(){
+  CLOUD=true; items=[]; remote={};
+  setModeUI(true);
+  window.cloud.listen(function(list){
+    var oldId=detailId, old=oldId?byId(oldId):null, oldJ=old?JSON.stringify(old):"";
+    var i, it;
+    for(i=0;i<list.length;i++){
+      it=list[i];
+      if(!Array.isArray(it.claims)) it.claims=[];
+      if(typeof it.photo!=="string") it.photo="";
+      if(typeof it.status!=="string") it.status="open";
+    }
+    items=list; remote={};
+    for(i=0;i<list.length;i++){ remote[list[i].id]=JSON.stringify(list[i]); }
+    renderFeed();
+    var pc=$("pinCard");
+    if(unlocked && $("view-admin").classList.contains("on") && !(pc && pc.style.display==="block")) renderAdmin();
+    if(oldId && $("detail").classList.contains("show")){
+      var nu=byId(oldId);
+      if(!nu){ closeDetail(); toast("This report was removed"); }
+      else if(JSON.stringify(nu)!==oldJ){ var st=$("detail").scrollTop; openDetail(oldId,detailDesk); $("detail").scrollTop=st; }
+    }
+  }, function(e){ console.error(e); toast("Live sync error — check Firestore rules"); });
+}
+function load(){
+  if(cloudWait) return;
+  try{
+    var raw=localStorage.getItem(KEY);
+    if(raw!==null){ items=JSON.parse(raw)||[]; ensureMatchSeeds(); return; }
+  }catch(e){}
+  items=seedItems(); ensureMatchSeeds(); save();
+}
+function seedItems(){
+  var day=86400000, now=Date.now();
+  function mk(type,title,category,desc,location,daysAgo,contactName,contactInfo,question){
+    return {id:uid(), type:type, title:title, category:category, desc:desc, location:location,
+      date:now-daysAgo*day, photo:"", contactName:contactName, contactInfo:contactInfo||"",
+      question:question||"", status:"open", claims:[], createdAt:now-daysAgo*day+3600000};
+  }
+  var list=[
+    mk("lost","Black North Face jacket","Clothing","Dark navy blue, size M. Has a small rip on the left pocket. My lecture notes were in the inside pocket.","Main Library",3,"Sarah M.","sarah.m@campus.edu","What is embroidered on the left chest?"),
+    mk("found","Keys on a green whistle lanyard","Keys","One big key, two small keys and a bike-lock key on a green whistle lanyard. Handed in to the desk.","Sports Center / Gym",1,"Lost & Found Desk","lostandfound@campus.edu",""),
+    mk("lost","Student ID card","ID / Cards","Campus ID, name Emma R. Lost somewhere between the dining hall and the quad.","Dining Hall",1,"Emma R.","emma.r@campus.edu",""),
+    mk("found","Phone charger, USB-C + brick","Electronics","White Anker-style wall charger with a USB-C cable, left in study room 2B.","Engineering Hall",2,"Lost & Found Desk","lostandfound@campus.edu",""),
+    mk("lost","Blue Hydro Flask with band stickers","Water Bottles","32 oz light blue bottle covered in band stickers. The lid has a dent.","Science Building",5,"Priya K.","priya.k@campus.edu","Which band is on the top sticker?"),
+    mk("found","Single gold hoop earring","Jewelry","Small gold hoop earring found on a couch in the student union lounge.","Student Union",4,"Lost & Found Desk","lostandfound@campus.edu",""),
+    mk("lost","TI-84 graphing calculator","Books & Notes","TI-84 Plus CE in black. My name is on masking tape on the back. Needed for midterms!","Lecture Halls",7,"Dev P.","dev.p@campus.edu","What name is on the tape on the back?"),
+    mk("found","Grey hoodie, size M","Clothing","Plain heather grey hoodie, no logo. Left behind in the computer lab.","Computer Labs",6,"Lost & Found Desk","lostandfound@campus.edu",""),
+    mk("lost","Brown leather wallet with cards","Wallet","Brown leather bifold with student card, drivers license and about $30 cash.","Bus Stop",2,"Marco B.","marco.b@campus.edu","What color is the inside lining?"),
+    mk("found","Organic Chemistry textbook + notes","Books & Notes","Organic Chemistry 9th edition with a folder of handwritten notes. Found on the 3rd floor.","Main Library",3,"Lost & Found Desk","lostandfound@campus.edu","")
+  ];
+  /* seed one pending claim so the flow is visible */
+  list[1].claims.push({name:"Josh T.", contact:"josh.t@campus.edu", answer:"Green whistle",
+    note:"I think these are mine — lost them at the gym last week.", time:now-0.5*day});
+  return list;
+}
+
+/* ---------- shared render bits ---------- */
+function badgeHTML(st){
+  if(st==="resolved") return '<span class="badge b-resolved">Resolved</span>';
+  if(st==="lost") return '<span class="badge b-lost">Lost</span>';
+  return '<span class="badge b-found">Found</span>';
+}
+function thumbHTML(it,cls){
+  if(it.photo) return '<div class="'+cls+'"><img src="'+it.photo+'" alt=""></div>';
+  return '<div class="'+cls+'">'+catEmoji(it.category)+'</div>';
+}
+function claimsNote(it,big){
+  if(it.status==="resolved" || !it.claims.length || approvedClaim(it)) return "";
+  var n=it.claims.length;
+  return '<div class="claimsNote'+(big?" big":"")+'">🔔 '+n+" pending claim"+(n>1?"s":"")+" — checked by the desk</div>";
+}
+function byId(id){ for(var i=0;i<items.length;i++){ if(items[i].id===id) return items[i]; } return null; }
+
+/* ==== MATCH ENGINE START ==== */
+var STOP=["the","and","for","with","was","were","has","have","had","this","that","these","those","from","are","its","not","but","all","any","can","will","just","into","over","under","then","them","they","when","what","which","there","their","been","lost","found","left","behind","some","inside","outside","near","between","one","two","very","also","out","off","size"];
+var COLORS=["black","white","navy","blue","green","red","grey","gray","brown","gold","silver","pink","yellow","orange","purple","beige","tan","clear"];
+function norm(w){ return (w.length>3 && w.charAt(w.length-1)==="s") ? w.slice(0,-1) : w; }
+function tokenize(s){
+  var raw=String(s||"").toLowerCase().replace(/[^a-z0-9\s]/g," ").split(/\s+/), out=[];
+  for(var i=0;i<raw.length;i++){
+    var w=raw[i];
+    if(w.length>2 && STOP.indexOf(w)===-1) out.push(norm(w));
+  }
+  return out;
+}
+function colorsIn(tokens){
+  var out=[];
+  for(var i=0;i<tokens.length;i++){ if(COLORS.indexOf(tokens[i])>-1 && out.indexOf(tokens[i])===-1) out.push(tokens[i]); }
+  return out;
+}
+function matchScore(A,B){
+  var lost=(A.type==="lost")?A:B, found=(A.type==="lost")?B:A;
+  var reasons=[], score=0, i, w;
+  if(lost.category && lost.category===found.category){ score+=30; reasons.push("Same category: "+lost.category); }
+  var ta=tokenize(lost.title+" "+lost.desc), tb=tokenize(found.title+" "+found.desc);
+  var bset={}; for(i=0;i<tb.length;i++) bset[tb[i]]=1;
+  var common=[], seen={};
+  for(i=0;i<ta.length;i++){ w=ta[i]; if(bset[w] && !seen[w]){ seen[w]=1; common.push(w); } }
+  if(common.length){
+    score+=Math.round(35*Math.min(1, common.length/6));
+    reasons.push(common.length+" keyword"+(common.length>1?"s":"")+" in common: "+common.slice(0,6).join(", "));
+  }
+  var ca=colorsIn(ta), cb=colorsIn(tb), shared=[];
+  for(i=0;i<ca.length;i++){ if(cb.indexOf(ca[i])>-1) shared.push(ca[i]); }
+  if(ca.length && cb.length && shared.length){ score+=15; reasons.push("Both mention "+shared.join(" / ")); }
+  if(lost.location && lost.location===found.location){ score+=12; reasons.push("Same location: "+lost.location); }
+  var ddays=Math.round((found.date-lost.date)/86400000);
+  if(ddays>=0 && ddays<=30){ score+=8; reasons.push("Found "+(ddays<=1?"the same day or next":ddays+" days after it was lost")); }
+  else if(ddays>30 && ddays<=90){ score+=4; reasons.push("Found "+ddays+" days after it was lost"); }
+  var level=(score>=60)?"strong":((score>=40)?"possible":"weak");
+  return {score:score, reasons:reasons, level:level};
+}
+function matchesFor(it){
+  var otherType=(it.type==="lost")?"found":"lost", out=[];
+  for(var i=0;i<items.length;i++){
+    var o=items[i];
+    if(o.id===it.id || o.type!==otherType || o.status==="resolved") continue;
+    var m=matchScore(it,o);
+    if(m.level!=="weak") out.push({item:o, score:m.score, level:m.level, reasons:m.reasons});
+  }
+  out.sort(function(a,b){ return b.score-a.score; });
+  return out.slice(0,5);
+}
+function ensureMatchSeeds(){
+  var day=86400000, now=Date.now(), i;
+  function has(id){ for(i=0;i<items.length;i++){ if(items[i].id===id) return true; } return false; }
+  if(!has("m-seed-keys")){
+    items.push({id:"m-seed-keys", type:"lost", title:"Room + bike keys on a green lanyard",
+      category:"Keys",
+      desc:"Two keys on a green lanyard with a small whistle charm. One opens my dorm room, the other is my bike key.",
+      location:"Sports Center / Gym", date:now-2*day, photo:"",
+      contactName:"Josh T.", contactInfo:"josh.t@campus.edu",
+      question:"What is attached to the lanyard?", status:"open", claims:[], createdAt:now-2*day+3600000});
+  }
+  if(!has("m-seed-jacket")){
+    items.push({id:"m-seed-jacket", type:"found", title:"Navy North Face jacket on 2nd floor couch",
+      category:"Clothing",
+      desc:"Navy blue North Face jacket, size M, small rip on the left pocket. Found on a couch on the 2nd floor, handed in.",
+      location:"Main Library", date:now-2*day, photo:"",
+      contactName:"Lost & Found Desk", contactInfo:"lostandfound@campus.edu",
+      question:"", status:"open", claims:[], createdAt:now-2*day+3600000});
+  }
+  save();
+}
+function matchNote(it,big){
+  if(it.status==="resolved") return "";
+  if(it.type==="found" && !unlocked) return "";   /* lost-report info stays hidden from the public until the desk confirms */
+  var ms=matchesFor(it);
+  if(!ms.length) return "";
+  return '<div class="matchNote'+(big?" big":"")+'">🔗 '+ms.length+" possible match"+(ms.length>1?"es":"")
+    +" — top "+ms[0].score+"% ("+ms[0].level+")</div>";
+}
+function matchCardHTML(it){
+  var ms=matchesFor(it);
+  if(!ms.length) return "";
+  var h='<div class="card matchCard"><div class="cardTitle">🔗 '+(it.type==="lost"?"Possible matches in the found feed":"Possible lost reports for this item")+'</div>';
+  for(var i=0;i<ms.length;i++){
+    var m=ms[i];
+    h+='<div class="matchRow" data-id="'+m.item.id+'">'
+      +thumbHTML(m.item,"matchThumb")
+      +'<div class="matchInfo">'
+      +'<div class="matchTitle">'+esc(m.item.title)+'</div>'
+      +'<div class="matchWhy">📍 '+esc(m.item.location)+' · '+timeAgo(m.item.date)
+      +(m.reasons.length?'<br>Why: '+esc(m.reasons.join(" · ")):"")
+      +'</div></div>'
+      +'<span class="scorePill sp-'+m.level+'">'+m.score+"% "+m.level+'</span>'
+      +'</div>';
+  }
+  h+='<p class="hintSmall" style="margin-top:10px">Scores are suggestions only — the desk verifies ownership before anything is handed over.</p></div>';
+  return h;
+}
+/* ==== MATCH ENGINE END ==== */
+
+/* ---------- feed ---------- */
+function renderMyBox(){
+  var box=$("myBox"); if(!box) return;
+  var h="", n=0;
+  for(var i=0;i<items.length;i++){
+    var it=items[i], ac=approvedClaim(it);
+    if(ac && isMine(it.id)){
+      n++;
+      h+='<div class="matchRow" data-id="'+it.id+'" style="cursor:pointer"><div class="matchInfo">'
+        +'<div class="matchTitle">'+esc(it.title)+'</div>'
+        +'<div class="matchWhy">✅ '+(it.type==="found"?"Owner":"Finder")+' confirmed by the desk: <b>'+esc(ac.name)+'</b> · '+esc(ac.contact)+'</div>'
+        +'</div></div>';
+    }
+  }
+  if(!n){ box.innerHTML=""; return; }
+  box.innerHTML='<div class="card" style="border:1.5px solid var(--green);margin-bottom:12px"><div class="cardTitle">📬 Confirmed for your reports</div>'+h+'</div>';
+  var rows=box.querySelectorAll(".matchRow");
+  for(var r=0;r<rows.length;r++){ rows[r].addEventListener("click",function(){ openDetail(this.getAttribute("data-id")); }); }
+}
+function renderFeed(){
+  var q=filters.q.toLowerCase();
+  var shown=[];
+  for(var i=0;i<items.length;i++){
+    var it=items[i];
+    if(filters.status!=="all" && it.type!==filters.status) continue;
+    if(filters.cat && it.category!==filters.cat) continue;
+    if(filters.loc && it.location!==filters.loc) continue;
+    if(q){
+      var hay=(it.title+" "+it.desc+" "+it.location+" "+it.category+" "+it.contactName).toLowerCase();
+      if(hay.indexOf(q)===-1) continue;
+    }
+    shown.push(it);
+  }
+  shown.sort(function(a,b){ return b.date-a.date; });
+
+  var lostOpen=0, foundOpen=0;
+  for(var j=0;j<items.length;j++){
+    if(items[j].status!=="resolved"){ if(items[j].type==="lost") lostOpen++; else foundOpen++; }
+  }
+  if(filters.status==="lost") $("fCount").textContent=shown.length+" lost shown · "+lostOpen+" lost open";
+  else if(filters.status==="found") $("fCount").textContent=shown.length+" found shown · "+foundOpen+" found open";
+  else $("fCount").textContent=shown.length+" shown · "+lostOpen+" lost open · "+foundOpen+" found open";
+
+  var list=$("feedList");
+  if(!shown.length){
+    list.innerHTML='<div class="empty"><div class="e">'+((!items.length&&CLOUD)?'📭':'🔍')+'</div><p>'+((!items.length&&CLOUD)?'No reports yet.<br>Post the first one from the Report tab.':'Nothing matches.<br>Try clearing filters or search.')+'</p></div>';
+    return;
+  }
+  var h="";
+  for(var k=0;k<shown.length;k++){
+    var it2=shown[k];
+    h+='<div class="itemCard'+(it2.status==="resolved"?" dim":"")+'" data-id="'+it2.id+'">'
+      +thumbHTML(it2,"thumb")
+      +'<div class="ic-body">'
+      +'<div class="ic-title">'+esc(it2.title)+'</div>'
+      +'<div class="ic-meta">📍 '+esc(it2.location)+' · '+timeAgo(it2.date)+'</div>'
+      +'<div class="ic-badges">'+badgeHTML(it2.status==="resolved"?"resolved":it2.type)+'<span class="catpill">'+catEmoji(it2.category)+' '+esc(it2.category)+'</span></div>'
+      +claimsNote(it2,false)
+      +mineNote(it2)
+      +matchNote(it2,false)
+      +'</div></div>';
+  }
+  list.innerHTML=h;
+  renderMyBox();
+  var cards=list.querySelectorAll(".itemCard");
+  for(var m=0;m<cards.length;m++){
+    cards[m].addEventListener("click",function(){ openDetail(this.getAttribute("data-id")); });
+  }
+}
+
+/* ---------- detail ---------- */
+function confirmResolve(it,cb){
+  if(it.status==="resolved") return cb();
+  var pend=0; for(var i=0;i<it.claims.length;i++){ if((it.claims[i].status||"pending")==="pending") pend++; }
+  if(!pend) return cb();
+  ask(pend+" claim"+(pend>1?"s are":" is")+" still pending.\n\nResolving now will NOT share anyone's details. To pick the real "+(it.type==="found"?"owner":"finder")+", tick their name in the Desk tab instead.\n\nResolve anyway?",cb,"Resolve anyway");
+}
+function ask(msg,cb,yes){
+  var old=document.getElementById("askBox"); if(old) old.remove();
+  var d=document.createElement("div"); d.id="askBox";
+  d.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:20px";
+  var c=document.createElement("div");
+  c.style.cssText="background:var(--card);color:var(--txt);border-radius:18px;padding:18px;max-width:340px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.35)";
+  var p=document.createElement("div"); p.style.cssText="font-size:14px;line-height:1.55;white-space:pre-line;margin-bottom:16px"; p.textContent=msg;
+  var row=document.createElement("div"); row.style.cssText="display:flex;gap:10px;justify-content:flex-end";
+  var no=document.createElement("button"); no.className="btn-outline"; no.style.cssText="width:auto;padding:10px 16px;margin:0"; no.textContent="Cancel";
+  var ok=document.createElement("button"); ok.className="btn-primary"; ok.style.cssText="width:auto;padding:10px 16px;margin:0"; ok.textContent=yes||"Yes, confirm";
+  no.onclick=function(){ d.remove(); };
+  ok.onclick=function(){ d.remove(); cb(); };
+  row.appendChild(no); row.appendChild(ok); c.appendChild(p); c.appendChild(row); d.appendChild(c);
+  d.addEventListener("click",function(e){ if(e.target===d) d.remove(); });
+  document.body.appendChild(d);
+}
+function openDetail(id,desk){
+  var it=byId(id); if(!it) return;
+  detailId=id; detailDesk=!!desk;
+  var deskOnly=detailDesk && unlocked;   /* Resolve + Poster buttons only inside Desk */
+  var h="";
+  h+='<div class="d-photo">'+(it.photo?'<img src="'+it.photo+'" alt="">':'<div class="d-hero">'+catEmoji(it.category)+'</div>')+'</div>';
+  h+='<div class="d-title">'+esc(it.title)+'</div>';
+  h+='<div class="d-badges">'+badgeHTML(it.status==="resolved"?"resolved":it.type)+'<span class="catpill">'+catEmoji(it.category)+' '+esc(it.category)+'</span></div>';
+  h+='<div class="card">'
+    +'<div class="kv"><span class="k">'+(it.type==="lost"?"Date lost":"Date found")+'</span><span>'+fmtDate(it.date)+'</span></div>'
+    +'<div class="kv"><span class="k">Location</span><span>📍 '+esc(it.location)+'</span></div>'
+    +'<div class="kv"><span class="k">Category</span><span>'+catEmoji(it.category)+' '+esc(it.category)+'</span></div>'
+    +'<div class="kv"><span class="k">Reported</span><span>'+fmtDate(it.createdAt)+'</span></div>'
+    +'</div>';
+  h+='<div class="card"><div class="cardTitle">Description</div><p class="d-desc">'+(esc(it.desc)||"—")+'</p></div>';
+  if(it.type!=="found" || deskOnly) h+=matchCardHTML(it);   /* found item: lost-report matches are desk-only */
+  if(deskOnly || isMine(it.id) || it.contactName==="Lost & Found Desk"){
+    h+='<div class="card contactBox"><div class="cardTitle">Contact</div><p>'+esc(it.contactName)+(it.contactInfo?' · '+esc(it.contactInfo):"")+'</p></div>';
+  }else{
+    h+='<div class="card contactBox"><div class="cardTitle">🔒 Contact hidden</div><p class="hintSmall">'+(it.type==="found"?"Finder":"Owner")+'’s contact is kept private. Submit a claim — the desk will verify and connect you.</p></div>';
+  }
+  if(it.question){
+    h+='<div class="card qBox"><div class="cardTitle">🔒 Verification question</div><p>'+esc(it.question)+'</p><p class="hintSmall">Claimers must answer this — the desk checks the answers before anything is handed over.</p></div>';
+  }
+  h+=claimsNote(it,true);
+  var ac=approvedClaim(it);
+  if(ac){
+    var who=(it.type==="found")?"owner":"finder";
+    if(isMine(it.id) || deskOnly || unlocked){
+      h+='<div class="card"><div class="cardTitle">✅ Confirmed by the desk</div><p>The desk has confirmed the '+who+' of this item.</p></div>';
+      h+='<div class="card contactBox"><div class="cardTitle">👤 '+(it.type==="found"?"Owner":"Finder")+' details</div>'
+        +'<div class="kv"><span class="k">Name</span><span><b>'+esc(ac.name)+'</b></span></div>'
+        +'<div class="kv"><span class="k">Contact</span><span>'+esc(ac.contact)+'</span></div>'
+        +(ac.answer?'<div class="kv"><span class="k">Verification answer</span><span>'+esc(ac.answer)+'</span></div>':'')
+        +(ac.note?'<div class="kv"><span class="k">Note</span><span>'+esc(ac.note)+'</span></div>':'')
+        +'<p class="hintSmall" style="margin-top:8px">Shown only to the person who posted this report and to desk staff.</p></div>';
+    }else{
+      h+='<div class="card"><div class="cardTitle">✅ '+(it.status==="resolved"?"Resolved":"Confirmed by the desk")+'</div><p>The desk has confirmed the '+who+' of this item.</p>';
+      if(deskPosted(it)){
+        h+='<p class="hintSmall">Please visit the Lost &amp; Found Desk to complete the handover.</p>';
+      }else{
+        h+='<p class="hintSmall" style="margin-top:8px">Posted this report? Enter the contact (email / phone) you used while posting to see their details.</p>'
+          +'<input type="text" id="vPoster" placeholder="Your contact from this report" maxlength="60" style="margin-top:8px">'
+          +'<button class="btn-outline" id="dVerify" style="margin-top:8px">🔑 Show details</button>';
+      }
+      h+='</div>';
+    }
+  }
+  h+='<div class="d-actions">'
+    +((it.status==="resolved"||ac)?'':'<button class="btn-primary" id="dClaim">'+(it.type==="lost"?"🔍 I found this item":"🙋 This is mine!")+'</button>')
+    +(deskOnly?'<button class="btn-outline" id="dResolve">'+(it.status==="resolved"?"Reopen item":"Mark resolved")+'</button>':'')
+    +(deskOnly?'<button class="btn-outline" id="dPoster">📋 Copy poster text</button>':'')
+    +'</div>';
+  $("detailBody").innerHTML=h;
+  $("detail").classList.add("show");
+  $("detail").scrollTop=0;
+
+  if($("dClaim")) $("dClaim").addEventListener("click",function(){ openClaim(it.id); });
+  if($("dResolve")){
+    $("dResolve").addEventListener("click",function(){
+      confirmResolve(it,function(){
+        it.status=(it.status==="resolved")?"open":"resolved";
+        if(it.status==="open") resetClaims(it);
+        save(); toast(it.status==="resolved"?"Marked as resolved":"Reopened");
+        openDetail(it.id,true); renderFeed(); if(unlocked) renderAdmin();
+      });
+    });
+  }
+  if($("dVerify")) $("dVerify").addEventListener("click",function(){
+    var v=normC($("vPoster").value), real=normC(it.contactInfo||it.contactName);
+    if(v && v===real){ addMine(it.id); toast("Verified — details unlocked"); openDetail(it.id,detailDesk); renderFeed(); }
+    else toast("That doesn't match the contact on this report");
+  });
+  if($("dPoster")) $("dPoster").addEventListener("click",function(){ copyPoster(it); });
+  var mrows=$("detailBody").querySelectorAll(".matchRow");
+  for(var mi=0;mi<mrows.length;mi++){
+    mrows[mi].addEventListener("click",function(){ openDetail(this.getAttribute("data-id"),detailDesk); });
+  }
+}
+function closeDetail(){ detailId=null; detailDesk=false; $("detail").classList.remove("show"); }
+function copyPoster(it){
+  var t=(it.type==="lost"?"📢 LOST: ":"📢 FOUND: ")+it.title+"\n"
+    +"📍 "+it.location+" — "+fmtDate(it.date)+"\n"
+    +"✉️ Contact: "+it.contactName+(it.contactInfo?" ("+it.contactInfo+")":"")+"\n"
+    +"via CampusFind";
+  try{
+    navigator.clipboard.writeText(t).then(function(){ toast("Poster text copied"); },
+      function(){ toast("Copy not allowed here"); });
+  }catch(e){ toast("Copy not allowed here"); }
+}
+
+/* ---------- claim flow ---------- */
+function openClaim(id){
+  var it=byId(id); if(!it) return;
+  claimTargetId=id;
+  $("csTitle").textContent=(it.type==="lost")?"🔍 I found this item":"🙋 This is mine!";
+  $("csSub").textContent=(it.type==="lost")
+    ?"You are claiming to have found: "+it.title
+    :"You are claiming this found item as yours: "+it.title;
+  $("csQuestion").innerHTML=it.question
+    ?'<div class="card qBox" style="margin-bottom:4px"><div class="cardTitle">🔒 Answer the verification question</div><p>'+esc(it.question)+'</p></div><label>Your answer</label><input type="text" id="csAnswer" maxlength="120" placeholder="Your answer to the question">'
+    :"";
+  $("csName").value=""; $("csContact").value=""; $("csNote").value="";
+  $("scrim").classList.add("show");
+  $("claimSheet").classList.add("show");
+}
+function closeClaim(){
+  $("scrim").classList.remove("show");
+  $("claimSheet").classList.remove("show");
+  claimTargetId=null;
+}
+function submitClaim(){
+  var it=byId(claimTargetId); if(!it){ closeClaim(); return; }
+  var name=$("csName").value.trim();
+  var contact=$("csContact").value.trim();
+  var answerEl=$("csAnswer");
+  var answer=answerEl?answerEl.value.trim():"";
+  if(!name){ toast("Please add your name"); return; }
+  if(!contact){ toast("Please add a way to reach you"); return; }
+  if(it.question && !answer){ toast("Please answer the verification question"); return; }
+  it.claims.push({name:name, contact:contact, answer:answer,
+    note:$("csNote").value.trim(), time:Date.now()});
+  save(); closeClaim(); renderFeed();
+  if($("detail").classList.contains("show")) openDetail(it.id,detailDesk);
+  if(unlocked) renderAdmin();
+  toast("Claim submitted — the desk will verify your answer");
+}
+
+/* ---------- report ---------- */
+function fillSelects(){
+  var i, h='<option value="">All categories</option>';
+  for(i=0;i<CATS.length;i++){ h+='<option value="'+CATS[i][0]+'">'+CATS[i][1]+' '+CATS[i][0]+'</option>'; }
+  $("fCat").innerHTML=h;
+  h='<option value="">All locations</option>';
+  for(i=0;i<LOCS.length;i++){ h+='<option value="'+LOCS[i]+'">'+LOCS[i]+'</option>'; }
+  $("fLoc").innerHTML=h;
+  h="";
+  for(i=0;i<CATS.length;i++){ h+='<option value="'+CATS[i][0]+'">'+CATS[i][1]+' '+CATS[i][0]+'</option>'; }
+  $("rCat").innerHTML=h;
+  h="";
+  for(i=0;i<LOCS.length;i++){ h+='<option value="'+LOCS[i]+'">'+LOCS[i]+'</option>'; }
+  $("rLoc").innerHTML=h;
+}
+function submitReport(){
+  var title=$("rTitle").value.trim();
+  var cat=$("rCat").value;
+  var desc=$("rDesc").value.trim();
+  var loc=$("rLoc").value;
+  var dateVal=$("rDate").value;
+  var cname=$("rCName").value.trim();
+  var cinfo=$("rCInfo").value.trim();
+  var question=$("rQuestion").value.trim();
+  if(!title){ toast("Please add a title"); return; }
+  if(!loc){ toast("Please pick a location"); return; }
+  if(!cname){ toast("Please add a contact name"); return; }
+  var dateTs=dateVal?(new Date(dateVal+"T12:00:00")).getTime():Date.now();
+  var newId=uid(); addMine(newId);
+  items.unshift({id:newId, type:reportType, title:title, category:cat, desc:desc, location:loc,
+    date:dateTs, photo:reportPhoto, contactName:cname, contactInfo:cinfo,
+    question:question, status:"open", claims:[], createdAt:Date.now()});
+  save();
+  /* reset form */
+  $("rTitle").value=""; $("rDesc").value=""; $("rCName").value="";
+  $("rCInfo").value=""; $("rQuestion").value="";
+  reportPhoto=""; $("rPhotoPrev").style.display="none"; $("rRemoveChip").style.display="none";
+  $("rDate").value=todayISO();
+  showView("feed");
+  var ms=(reportType==="found")?[]:matchesFor(items[0]);
+  var base=reportType==="lost"?"Lost report posted":"Found report posted";
+  toast(base+(ms.length?(" — 🔗 "+ms.length+" possible match"+(ms.length>1?"es":"")+" found"):" — it is live in the feed"));
+}
+function handlePhoto(f){
+  if(!f) return;
+  var r=new FileReader();
+  r.onload=function(){
+    var img=new Image();
+    img.onload=function(){
+      var max=512, scale=Math.min(1, max/Math.max(img.width,img.height));
+      var cv=document.createElement("canvas"), ctx2=cv.getContext("2d");
+      cv.width=Math.round(img.width*scale); cv.height=Math.round(img.height*scale);
+      ctx2.drawImage(img,0,0,cv.width,cv.height);
+      reportPhoto=cv.toDataURL("image/jpeg",0.82);
+      $("rPhotoImg").src=reportPhoto;
+      $("rPhotoPrev").style.display="block";
+      $("rRemoveChip").style.display="";
+      toast("Photo added");
+    };
+    img.src=r.result;
+  };
+  r.readAsDataURL(f);
+}
+
+/* ---------- admin / desk ---------- */
+function renderAdmin(){
+  var body=$("adminBody");
+  if(!unlocked){
+    body.innerHTML="";
+    $("pinOverlay").classList.add("show");
+    setTimeout(function(){ $("pinInput").focus(); },150);
+    return;
+  }
+  var lostOpen=0, foundOpen=0, resolved=0, claims=0, i;
+  for(i=0;i<items.length;i++){
+    if(items[i].status==="resolved") resolved++;
+    else{ if(items[i].type==="lost") lostOpen++; else foundOpen++; }
+    if(items[i].status!=="resolved"){ for(var cc=0;cc<items[i].claims.length;cc++){ if((items[i].claims[cc].status||"pending")==="pending") claims++; } }
+  }
+  var h='<div class="statGrid">'
+    +'<div class="stat s-lost"><b>'+lostOpen+'</b><span>Open lost</span></div>'
+    +'<div class="stat s-found"><b>'+foundOpen+'</b><span>Open found</span></div>'
+    +'<div class="stat s-res"><b>'+resolved+'</b><span>Resolved</span></div>'
+    +'<div class="stat s-cl"><b>'+claims+'</b><span>Pending claims</span></div>'
+    +'</div>'
+    +'<div style="display:flex; gap:10px; margin-bottom:14px;">'
+    +'<button class="miniBtn" id="btnChangePin">🔐 Change PIN</button>'
+    +'<button class="miniBtn" id="btnLock">🔒 Lock desk</button>'
+    +'</div>'
+    +'<div class="card" id="pinCard" style="display:none">'
+    +'<div class="cardTitle">🔐 Change desk PIN</div>'
+    +'<label>Current PIN</label><input type="password" id="pcCur" inputmode="numeric" maxlength="8" autocomplete="off">'
+    +'<label>New PIN (4 to 8 digits)</label><input type="password" id="pcNew" inputmode="numeric" maxlength="8" autocomplete="off">'
+    +'<label>Confirm new PIN</label><input type="password" id="pcConf" inputmode="numeric" maxlength="8" autocomplete="off">'
+    +'<div class="pinErr" id="pcMsg"></div>'
+    +'<div style="display:flex; gap:10px; margin-top:6px;">'
+    +'<button class="miniBtn" id="pcCancel">Cancel</button>'
+    +'<button class="miniBtn m-res" id="pcSave">Save new PIN</button>'
+    +'</div></div>';
+
+  var sorted=items.slice().sort(function(a,b){ return b.createdAt-a.createdAt; });
+  if(!sorted.length){
+    h+='<div class="empty"><div class="e">📭</div><p>No reports yet.</p></div>';
+  }
+  for(i=0;i<sorted.length;i++){
+    var it=sorted[i];
+    h+='<div class="deskRow" data-id="'+it.id+'">'
+      +'<div class="dr-top">'+thumbHTML(it,"thumb")
+      +'<div class="dr-info">'
+      +'<div class="dr-title">'+esc(it.title)+'</div>'
+      +'<div class="dr-meta">'+badgeHTML(it.status==="resolved"?"resolved":it.type)+' · '+esc(it.location)+' · '+timeAgo(it.createdAt)
+      +(it.claims.length?' · 🔔 '+it.claims.length+" claim"+(it.claims.length>1?"s":""):"")+'</div>'
+      +'</div></div>'
+      +'<div class="dr-btns">'
+      +'<button class="miniBtn m-view">👁️ View</button>'
+      +'<button class="miniBtn m-res">'+(it.status==="resolved"?"Reopen":"Resolve")+'</button>'
+      +'<button class="miniBtn m-del">Delete</button>'
+      +'</div>'
+      +claimDetailsHTML(it)
+      +'</div>';
+  }
+  h+='<button class="btn-outline danger" id="resetData">♻️ Reset demo data</button>'
+    +'<p class="fineprint">'+(CLOUD?'Live app — reports sync in real time on every device.':'Demo app — no real backend or multi-user sync.')+'<br>Claims show here with the verification answers for desk staff to check.</p>';
+  body.innerHTML=h;
+
+  $("btnLock").addEventListener("click",function(){ unlocked=false; renderAdmin(); toast("Desk locked"); });
+  $("btnChangePin").addEventListener("click",function(){
+    var c=$("pinCard"); c.style.display=(c.style.display==="none")?"block":"none";
+    if(c.style.display==="block") $("pcCur").focus();
+  });
+  $("pcCancel").addEventListener("click",function(){ $("pinCard").style.display="none"; $("pcCur").value=""; $("pcNew").value=""; $("pcConf").value=""; $("pcMsg").textContent=""; });
+  $("pcSave").addEventListener("click",function(){
+    var cur=$("pcCur").value.trim(), nw=$("pcNew").value.trim(), cf=$("pcConf").value.trim();
+    function bad(m){ $("pcMsg").textContent=m; }
+    if(cur!==getPin()){ bad("Current PIN is wrong"); return; }
+    if(!/^\d{4,8}$/.test(nw)){ bad("New PIN must be 4 to 8 digits"); return; }
+    if(nw===cur){ bad("New PIN must be different from the current one"); return; }
+    if(nw!==cf){ bad("New PINs do not match"); return; }
+    if(!setPin(nw)){ bad("Could not save the PIN on this device"); return; }
+    updatePinHint(); renderAdmin(); toast("PIN changed successfully");
+  });
+
+  var rows=body.querySelectorAll(".deskRow");
+  for(var r=0;r<rows.length;r++){
+    (function(row){
+      var id=row.getAttribute("data-id");
+      row.querySelector(".m-view").addEventListener("click",function(){ openDetail(id,true); });
+      row.querySelector(".m-res").addEventListener("click",function(){
+        var it2=byId(id);
+        confirmResolve(it2,function(){
+          it2.status=(it2.status==="resolved")?"open":"resolved";
+          if(it2.status==="open") resetClaims(it2);
+          save(); renderAdmin(); renderFeed();
+          toast(it2.status==="resolved"?"Marked as resolved":"Reopened");
+        });
+      });
+      var ticks=row.querySelectorAll(".m-tick");
+      for(var tk=0;tk<ticks.length;tk++){
+        ticks[tk].addEventListener("click",function(){
+          var it3=byId(id), n=+this.getAttribute("data-i"), c3=it3.claims[n];
+          var who3=(it3.type==="found")?"owner":"finder";
+          if(c3.status==="approved"){
+            ask("Remove the tick from "+c3.name+"? Their details will no longer be shared.",function(){
+              resetClaims(it3); save(); renderAdmin(); renderFeed(); toast("Tick removed");
+            },"Remove tick");
+            return;
+          }
+          if(approvedClaim(it3)){ toast("Remove the current tick first"); return; }
+          ask("Confirm "+c3.name+" as the real "+who3+"?\n\nOnly this person's details will be shown to the person who posted the report. After this, press Resolve to close the item.",function(){
+            for(var q3=0;q3<it3.claims.length;q3++){ it3.claims[q3].status=(q3===n)?"approved":"rejected"; }
+            save(); renderAdmin(); renderFeed(); toast("Confirmed — now press Resolve to close the item");
+          },"Confirm");
+        });
+      }
+      row.querySelector(".m-del").addEventListener("click",function(){
+        ask("Delete this report? This cannot be undone.",function(){
+          for(var q=0;q<items.length;q++){ if(items[q].id===id){ items.splice(q,1); break; } }
+          save(); renderAdmin(); renderFeed(); toast("Report deleted");
+        },"Delete");
+      });
+    })(rows[r]);
+  }
+  var resetBtn=$("resetData");
+  if(resetBtn) resetBtn.addEventListener("click",function(){
+    ask(CLOUD?"Replace ALL shared reports with the demo sample items? This changes the data on every device.":"Reset all data back to the demo sample items?",function(){
+      items=seedItems(); ensureMatchSeeds(); save(); renderAdmin(); renderFeed(); toast("Demo data reset");
+    },"Reset");
+  });
+}
+function claimDetailsHTML(it){
+  if(!it.claims.length) return "";
+  var done=(it.status==="resolved"), ac=approvedClaim(it);
+  var h='<div class="dr-claims" style="margin-top:10px; border-top:1px solid var(--card2); padding-top:10px;">';
+  h+='<div class="claimHead">'+(done?(ac?"✅ Confirmed & resolved":"Claims"):(ac?"✅ Person confirmed — now press Resolve to close this item":"Compare the details, then tick the person who matches"))+'</div>';
+  for(var i=0;i<it.claims.length;i++){
+    var c=it.claims[i], ok=(c.status==="approved"), dim=(ac && !ok);
+    h+='<div class="claimRow'+(ok?" ok":"")+(dim?" dim":"")+'">'
+      +(done?'<span class="tickBox'+(ok?" on":"")+'">'+(ok?"✓":"")+'</span>'
+            :'<button class="tickBtn m-tick'+(ok?" on":"")+'" data-i="'+i+'" aria-label="Confirm '+esc(c.name)+'">'+(ok?"✓":"")+'</button>')
+      +'<div>🔔 <b style="color:var(--txt)">'+esc(c.name)+'</b> · '+esc(c.contact)+' · '+timeAgo(c.time)
+      +(c.answer?'<br>🔒 Answer: <b style="color:var(--amber)">'+esc(c.answer)+'</b>':"")
+      +(c.note?'<br>📝 '+esc(c.note):"")
+      +'</div></div>';
+  }
+  return h+'</div>';
+}
+
+/* ---------- views ---------- */
+function showView(name){
+  var views=["feed","report","admin"];
+  for(var i=0;i<views.length;i++){
+    document.getElementById("view-"+views[i]).classList.toggle("on", views[i]===name);
+  }
+  var tabs=document.querySelectorAll("#tabbar .tab");
+  for(var t=0;t<tabs.length;t++){
+    tabs[t].classList.toggle("on", tabs[t].getAttribute("data-v")===name);
+  }
+  window.scrollTo(0,0);
+  if(name==="admin") renderAdmin();
+  if(name==="feed") renderFeed();
+}
+
+/* ---------- wire up ---------- */
+fillSelects();
+load();
+updatePinHint();
+initTheme();
+$("themeBtn").addEventListener("click",function(){
+  var t=(document.documentElement.getAttribute("data-theme")==="dark")?"light":"dark";
+  applyTheme(t);
+  try{ localStorage.setItem(THEME_KEY,t); }catch(e){}
+});
+$("rDate").value=todayISO();
+renderFeed();
+if(cloudWait){
+  $("feedList").innerHTML='<div class="empty"><div class="e">☁️</div><p>Connecting to live data…</p></div>';
+  var settled=false;
+  var cloudOk=function(){ if(settled) return; settled=true; startCloud(); };
+  var cloudFail=function(){
+    if(settled) return; settled=true; cloudWait=false;
+    toast("Live sync unavailable — using offline demo mode");
+    load(); renderFeed();
+  };
+  if(window.cloud) cloudOk();
+  else{
+    window.addEventListener("cloud-ready",cloudOk);
+    window.addEventListener("cloud-failed",cloudFail);
+    setTimeout(cloudFail,8000);
+  }
+}
+
+$("fSearch").addEventListener("input",function(){ filters.q=this.value; renderFeed(); });
+$("fCat").addEventListener("change",function(){ filters.cat=this.value; renderFeed(); });
+$("fLoc").addEventListener("change",function(){ filters.loc=this.value; renderFeed(); });
+(function(){
+  var chips=$("fStatus").querySelectorAll(".chip");
+  for(var i=0;i<chips.length;i++){
+    chips[i].addEventListener("click",function(){
+      filters.status=this.getAttribute("data-s");
+      for(var j=0;j<chips.length;j++){ chips[j].classList.toggle("on", chips[j]===this); }
+      renderFeed();
+    });
+  }
+})();
+
+var RT={
+  lost:{item:"📦 What did you lose?",ph:"e.g. Black North Face jacket",desc:"Color, brand, distinguishing marks, what was inside…",photo:"🖼️ Add photo (if you have one)",where:"📍 Where & when did you lose it?",loc:"Where did you lose it?",date:"Date you lost it",contact:"✉️ Contact so the finder can reach you",q:"e.g. What was inside the front pocket?",hint:"Anyone who says they found your item must answer this question. The desk checks the answers and confirms the finder.",btn:"Post lost report"},
+  found:{item:"📦 What did you find?",ph:"e.g. Navy jacket left on a couch",desc:"Color, brand, where you found it. Keep one detail secret to verify the owner…",photo:"🖼️ Add photo of the item",where:"📍 Where & when did you find it?",loc:"Where did you find it?",date:"Date you found it",contact:"✉️ Contact so the owner can reach you",q:"e.g. What is embroidered on the left chest?",hint:"Anyone claiming the item must answer this question. The desk checks the answers and confirms the real owner.",btn:"Post found report"}
+};
+function applyReportType(){
+  var t=RT[reportType];
+  $("cItem").textContent=t.item; $("rTitle").placeholder=t.ph; $("rDesc").placeholder=t.desc;
+  $("rUploadChip").textContent=t.photo; $("cWhere").textContent=t.where; $("lblLoc").textContent=t.loc;
+  $("lblDate").textContent=t.date; $("cContact").textContent=t.contact; $("rQuestion").placeholder=t.q;
+  $("hintVerify").textContent=t.hint; $("rSubmit").textContent=t.btn;
+}
+$("rtLost").addEventListener("click",function(){ reportType="lost"; this.classList.add("on"); $("rtFound").classList.remove("on"); applyReportType(); });
+$("rtFound").addEventListener("click",function(){ reportType="found"; this.classList.add("on"); $("rtLost").classList.remove("on"); applyReportType(); });
+applyReportType();
+$("rSubmit").addEventListener("click",submitReport);
+$("rUploadChip").addEventListener("click",function(){ $("rPhoto").click(); });
+$("rRemoveChip").addEventListener("click",function(){
+  reportPhoto=""; $("rPhotoPrev").style.display="none"; this.style.display="none"; $("rPhoto").value="";
+});
+$("rPhoto").addEventListener("change",function(){ handlePhoto(this.files && this.files[0]); });
+
+$("dClose").addEventListener("click",closeDetail);
+$("csSubmit").addEventListener("click",submitClaim);
+$("csCancel").addEventListener("click",closeClaim);
+$("scrim").addEventListener("click",closeClaim);
+
+$("pinGo").addEventListener("click",function(){
+  if($("pinInput").value.trim()===getPin()){
+    unlocked=true;
+    $("pinOverlay").classList.remove("show");
+    $("pinErr").textContent="";
+    $("pinInput").value="";
+    renderAdmin();
+    toast("Desk mode unlocked");
+  }else{
+    $("pinErr").textContent=(getPin()==="1234")?"Wrong PIN — demo PIN is 1234":"Wrong PIN";
+  }
+});
+$("pinInput").addEventListener("keydown",function(e){ if(e.key==="Enter") $("pinGo").click(); });
+
+(function(){
+  var tabs=document.querySelectorAll("#tabbar .tab");
+  for(var i=0;i<tabs.length;i++){
+    tabs[i].addEventListener("click",function(){ showView(this.getAttribute("data-v")); });
+  }
+})();
+})();
+</script>
+</body>
+</html>
